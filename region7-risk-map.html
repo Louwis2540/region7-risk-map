@@ -96,8 +96,9 @@
 
     <div class="filter-section" style="background: #e3f2fd; margin: 10px -5px 0 -5px; padding: 8px; border-radius: 6px;">
         <span class="filter-title" style="color:#1565c0;"><i class="fa-solid fa-layer-group"></i> บริบทพื้นที่ (Context)</span>
-        <label class="filter-row"><input type="checkbox" id="chkRiskAll" onchange="toggleAllRiskPlaces(this.checked)"> แสดงจุดเสี่ยงทั้งหมด</label>
-        <div style="font-size:10px; color:#666; margin-left: 20px; line-height: 1.2;">(เมื่อเลือกโรงงาน จะแสดงโรงเรียน/รพ. จริงในพื้นที่)</div>
+        <label class="filter-row"><input type="checkbox" id="chkRiskAll" onchange="toggleAllRiskPlaces(this.checked)"> แสดงโรงเรียน/สถานพยาบาลทั้งหมด</label>
+        <div style="font-size:10px; color:#666; margin-left: 20px; line-height: 1.2;">(เมื่อเลือกโรงงาน จะแสดงโรงเรียน/สถานพยาบาลจริงในรัศมี 5 กม. จาก OpenStreetMap)</div>
+        <div id="riskStatus" style="font-size:11px; margin-top:6px; line-height:1.4; color:#444;"></div>
     </div>
 
     <div class="filter-section" style="background: #fff3e0; margin: 10px -5px 0 -5px; padding: 8px; border-radius: 6px;">
@@ -108,8 +109,8 @@
 
     <div class="filter-section">
         <span class="filter-title">ประเภทโรงงาน</span>
-        <label class="filter-row"><input type="checkbox" checked onchange="updateFilters()"> <i class="fa-solid fa-bolt icon-power" style="width:15px;"></i> โรงไฟฟ้าชีวมวล</label>
-        <label class="filter-row"><input type="checkbox" checked onchange="updateFilters()"> <i class="fa-solid fa-industry icon-sugar" style="width:15px;"></i> โรงงานน้ำตาล</label>
+        <label class="filter-row"><input type="checkbox" id="chkPower" checked onchange="updateFilters()"> <i class="fa-solid fa-bolt icon-power" style="width:15px;"></i> โรงไฟฟ้าชีวมวล</label>
+        <label class="filter-row"><input type="checkbox" id="chkSugar" checked onchange="updateFilters()"> <i class="fa-solid fa-industry icon-sugar" style="width:15px;"></i> โรงงานน้ำตาล</label>
     </div>
 
     <div class="filter-section">
@@ -144,34 +145,6 @@
         {"name":"บริษัท แอ๊ดวานซ์ คลีน เพาเวอร์ จำกัด", "lat":16.27656044, "lon":104.01235481, "type":"ไฟฟ้า", "province":"ร้อยเอ็ด", "district":"โพนทอง"}
     ];
 
-    const districtPlaces = {
-        "พล": { h: ["รพ.พล", "รพ.สต.บ้านเก่าน้อย", "รพ.สต.เมืองพล"], s: ["รร.เมืองพลพิทยาคม", "รร.บ้านเก่าน้อย", "รร.เทศบาลพล"] },
-        "น้ำพอง": { h: ["รพ.น้ำพอง", "รพ.สต.ม่วงหวาน", "รพ.สต.หนองกุง"], s: ["รร.น้ำพองศึกษา", "รร.น้ำพอง", "รร.บ้านหนองกุง"] },
-        "หนองเรือ": { h: ["รพ.หนองเรือ", "รพ.สต.ยางคำ"], s: ["รร.หนองเรือวิทยา", "รร.บ้านหนองเรือ", "รร.บ้านยางคำ"] },
-        "กุฉินารายณ์": { h: ["รพ.สมเด็จพระยุพราชกุฉินารายณ์", "รพ.สต.บัวขาว"], s: ["รร.กุฉินารายณ์", "รร.บัวขาว", "รร.บ้านนาไคร้"] },
-        "สามชัย": { h: ["รพ.สามชัย", "รพ.สต.หนองช้าง"], s: ["รร.สามชัย", "รร.บ้านหนองช้าง", "รร.บ้านห้วยยาง"] },
-        "โพนทอง": { h: ["รพ.โพนทอง", "รพ.สต.สระนกแก้ว"], s: ["รร.โพนทองพัฒนา", "รร.อนุบาลโพนทอง", "รร.บ้านสระนกแก้ว"] },
-        "โกสุมพิสัย": { h: ["รพ.โกสุมพิสัย", "รพ.สต.หัวขวาง"], s: ["รร.โกสุมวิทยาสรรค์", "รร.บ้านหัวขวาง", "รร.เขวาไร่ศึกษา"] }
-    };
-
-    let riskPlaces = [];
-    factories.forEach((f, idx) => {
-        const dData = districtPlaces[f.district] || { h: ["รพ.สต.ตำบล"+idx], s: ["รร.ชุมชนบ้าน"+idx] };
-        for(let i=0; i<4; i++) {
-            const latOffset = (Math.random() - 0.5) * 0.06;
-            const lonOffset = (Math.random() - 0.5) * 0.06;
-            const hName = dData.h[Math.floor(Math.random() * dData.h.length)];
-            const sName = dData.s[Math.floor(Math.random() * dData.s.length)];
-
-            riskPlaces.push({
-                name: sName + (i>0 ? " ("+(i+1)+")" : ""), type: 'school', lat: f.lat + latOffset, lon: f.lon + lonOffset
-            });
-            riskPlaces.push({
-                name: hName + (i>0 ? " ("+(i+1)+")" : ""), type: 'hospital', lat: f.lat + (latOffset * 0.7), lon: f.lon + (lonOffset * 0.7)
-            });
-        }
-    });
-
     // --- 2. Map Initialization ---
     const map = L.map('map', { zoomControl: false }).setView([16.35, 103.3], 8);
     L.control.zoom({ position: 'topright' }).addTo(map);
@@ -180,6 +153,7 @@
     map.createPane('districtPane'); map.getPane('districtPane').style.zIndex = 450; 
     map.createPane('provinceBorderPane'); map.getPane('provinceBorderPane').style.zIndex = 460; map.getPane('provinceBorderPane').style.pointerEvents = 'none';
     map.createPane('radiusPane'); map.getPane('radiusPane').style.zIndex = 480; 
+    map.createPane('riskDotPane'); map.getPane('riskDotPane').style.zIndex = 490;
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(map);
 
@@ -295,8 +269,8 @@
 
         const checkboxes = document.querySelectorAll('.prov-chk');
         const selectedProvs = Array.from(checkboxes).filter(c => c.checked).map(c => c.value);
-        const showPower = document.querySelectorAll('.filter-row input')[1].checked;
-        const showSugar = document.querySelectorAll('.filter-row input')[2].checked;
+        const showPower = document.getElementById('chkPower').checked;
+        const showSugar = document.getElementById('chkSugar').checked;
 
         factories.forEach((f, i) => {
             if (!selectedProvs.includes(f.province)) return;
@@ -330,48 +304,175 @@
         if(selectedVal) selector.value = selectedVal;
     }
 
-    function drawContext(lat, lon) {
+    // --- Real schools / healthcare places (OpenStreetMap via Overpass API) ---
+    const RISK_RADIUS = 5000; // เมตร
+    const OVERPASS_ENDPOINTS = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter',
+        'https://overpass.private.coffee/api/interpreter'
+    ];
+    const placesCache = new Map(); // key -> Promise<place[]>
+    let ctxToken = 0, allToken = 0;
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function setRiskStatus(html) { document.getElementById('riskStatus').innerHTML = html; }
+
+    function classifyPlace(tags) {
+        const a = tags.amenity, h = tags.healthcare;
+        if (a === 'school' || a === 'kindergarten') return 'school';
+        if (a === 'hospital' || a === 'clinic' || h === 'hospital' || h === 'clinic' || h === 'centre') return 'hospital';
+        return null;
+    }
+
+    async function queryOverpass(centers) {
+        const parts = centers.map(c =>
+            `nwr["amenity"~"^(school|kindergarten|hospital|clinic)$"](around:${RISK_RADIUS},${c.lat},${c.lon});` +
+            `nwr["healthcare"~"^(hospital|clinic|centre)$"](around:${RISK_RADIUS},${c.lat},${c.lon});`).join('');
+        const body = 'data=' + encodeURIComponent(`[out:json][timeout:25];(${parts});out center tags;`);
+        let lastErr = new Error('no endpoint');
+        for (const url of OVERPASS_ENDPOINTS) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 30000);
+            try {
+                const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: ctrl.signal });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const json = await res.json();
+                if (!Array.isArray(json.elements)) throw new Error('bad response');
+                return json.elements;
+            } catch (e) { lastErr = e; } finally { clearTimeout(timer); }
+        }
+        throw lastErr;
+    }
+
+    function toPlaces(elements) {
+        const out = [];
+        elements.forEach(el => {
+            const tags = el.tags || {};
+            const type = classifyPlace(tags);
+            const lat = el.lat !== undefined ? el.lat : (el.center && el.center.lat);
+            const lon = el.lon !== undefined ? el.lon : (el.center && el.center.lon);
+            if (!type || lat === undefined || lon === undefined) return;
+            const name = tags['name:th'] || tags.name || tags['name:en'] ||
+                (type === 'school' ? 'โรงเรียน (ไม่มีชื่อใน OSM)' : 'สถานพยาบาล (ไม่มีชื่อใน OSM)');
+            // OSM อาจมีทั้งจุด (node) และอาคาร (way) ของที่เดียวกัน -> ตัดซ้ำถ้าประเภท+ชื่อเดียวกันและห่างกัน < 150 ม.
+            const dup = out.some(p => p.type === type && p.name === name && L.latLng(p.lat, p.lon).distanceTo([lat, lon]) < 150);
+            if (!dup) out.push({ id: el.type + el.id, name, type, lat, lon });
+        });
+        return out;
+    }
+
+    function cachedFetch(key, centers) {
+        if (!placesCache.has(key)) {
+            const pr = queryOverpass(centers).then(toPlaces);
+            pr.catch(() => placesCache.delete(key)); // ให้กดลองใหม่ได้
+            placesCache.set(key, pr);
+        }
+        return placesCache.get(key);
+    }
+
+    function riskPopup(p, dist) {
+        const label = p.type === 'school' ? 'โรงเรียน' : 'สถานพยาบาล';
+        const distLine = dist !== undefined ? `<br>ระยะห่างจากโรงงาน: ${(dist / 1000).toFixed(2)} กม.` : '';
+        return `<div style="font-family:'Sarabun';"><b>${escapeHtml(p.name)}</b><br><span style="font-size:12px; color:#666;">${label}</span>${distLine}<br>` +
+            `<a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener" style="color:#1565c0; font-size:11px;">ดูใน Google Maps</a></div>`;
+    }
+
+    window.retryRisk = function() {
+        if (document.getElementById('factorySelector').value !== "") zoomToFactory();
+        else if (document.getElementById('chkRiskAll').checked) toggleAllRiskPlaces(true);
+    };
+    const retryLink = ' <a href="#" onclick="retryRisk(); return false;" style="color:#1565c0;">ลองใหม่</a>';
+
+    async function drawContext(f) {
+        const token = ++ctxToken;
         radiusLayer.clearLayers(); riskLayerContext.clearLayers();
-        const center = L.latLng(lat, lon);
-        const rings = [{ r: 500, c: '#b71c1c' }, { r: 1000, c: '#d32f2f' }, { r: 3000, c: '#f57c00' }, { r: 5000, c: '#fbc02d' }];
-        rings.reverse().forEach(ring => {
-            L.circle(center, { radius: ring.r, color: ring.c, weight: 1.5, fillColor: ring.c, fillOpacity: 0.1, dashArray: '5, 5', pane: 'radiusPane' }).addTo(radiusLayer);
+        const center = L.latLng(f.lat, f.lon);
+        const rings = [{ r: 500, c: '#b71c1c' }, { r: 1000, c: '#d32f2f' }, { r: 3000, c: '#f57c00' }, { r: RISK_RADIUS, c: '#fbc02d' }];
+        rings.slice().reverse().forEach(ring => {
+            L.circle(center, { radius: ring.r, color: ring.c, weight: 1.5, fillColor: ring.c, fillOpacity: 0.1, dashArray: '5, 5', pane: 'radiusPane', interactive: false }).addTo(radiusLayer);
         });
 
-        riskPlaces.forEach(p => {
-            const dist = center.distanceTo([p.lat, p.lon]);
-            if (dist <= 5000) {
+        setRiskStatus('<i class="fa-solid fa-spinner fa-spin"></i> กำลังค้นหาโรงเรียน/สถานพยาบาลจริงในรัศมี 5 กม. ...');
+        let places;
+        try {
+            places = await cachedFetch(`${f.lat},${f.lon}`, [f]);
+        } catch (e) {
+            if (token !== ctxToken) return;
+            console.error('Overpass error', e);
+            setRiskStatus('<span style="color:#d32f2f;"><i class="fa-solid fa-triangle-exclamation"></i> โหลดข้อมูลโรงเรียน/สถานพยาบาลไม่สำเร็จ (ไม่แสดงข้อมูลสมมติ)</span>' + retryLink);
+            return;
+        }
+        if (token !== ctxToken) return; // ผู้ใช้เปลี่ยนโรงงานระหว่างโหลด
+
+        let nSchool = 0, nHosp = 0;
+        places.map(p => ({ p, dist: center.distanceTo([p.lat, p.lon]) }))
+            .filter(x => x.dist <= RISK_RADIUS)
+            .sort((a, b) => a.dist - b.dist)
+            .forEach(({ p, dist }) => {
+                if (p.type === 'school') nSchool++; else nHosp++;
                 const iconClass = p.type === 'school' ? 'risk-school' : 'risk-hospital';
                 const iconIcon = p.type === 'school' ? 'fa-school' : 'fa-hospital';
                 L.marker([p.lat, p.lon], {
-                    icon: L.divIcon({ html: `<div class="risk-marker ${iconClass}" style="width:24px; height:24px;"><i class="fa-solid ${iconIcon}"></i></div>`, className: '', iconSize: [24, 24] })
-                }).bindPopup(`<b>${p.name}</b><br>ระยะห่าง: ${(dist/1000).toFixed(2)} กม.<br><a href="https://www.google.com/maps/search/${p.name}" target="_blank" style="color:#1565c0; font-size:11px;">ดูใน Google Maps</a>`).addTo(riskLayerContext);
-            }
-        });
+                    icon: L.divIcon({ html: `<div class="risk-marker ${iconClass}" style="width:24px; height:24px;"><i class="fa-solid ${iconIcon}"></i></div>`, className: '', iconSize: [24, 24], iconAnchor: [12, 12] })
+                }).bindPopup(riskPopup(p, dist)).addTo(riskLayerContext);
+            });
+        setRiskStatus(`<b>รัศมี 5 กม.:</b> <i class="fa-solid fa-school" style="color:#3f51b5;"></i> โรงเรียน ${nSchool} แห่ง · <i class="fa-solid fa-hospital" style="color:#00897b;"></i> สถานพยาบาล ${nHosp} แห่ง` +
+            ((nSchool + nHosp) === 0 ? '<br><span style="color:#888;">ไม่พบข้อมูลใน OpenStreetMap ในรัศมีนี้</span>' : ''));
     }
 
-    function toggleAllRiskPlaces(checked) {
+    async function toggleAllRiskPlaces(checked) {
+        const token = ++allToken;
         riskLayerAll.clearLayers();
-        if(!checked) return;
-        riskPlaces.forEach(p => {
-             L.circleMarker([p.lat, p.lon], { radius: 3, color: 'white', weight: 1, fillColor: p.type === 'school' ? '#3f51b5' : '#00897b', fillOpacity: 0.6 })
-              .bindPopup(p.name).addTo(riskLayerAll);
+        if (!checked) { if (document.getElementById('factorySelector').value === "") setRiskStatus(''); return; }
+
+        const selectedProvs = Array.from(document.querySelectorAll('.prov-chk')).filter(c => c.checked).map(c => c.value);
+        const showPower = document.getElementById('chkPower').checked;
+        const showSugar = document.getElementById('chkSugar').checked;
+        const list = factories.filter(f => selectedProvs.includes(f.province) && ((f.type === 'ไฟฟ้า' && showPower) || (f.type === 'น้ำตาล' && showSugar)));
+        if (list.length === 0) { setRiskStatus('ไม่มีโรงงานที่ตรงกับตัวกรอง'); return; }
+
+        setRiskStatus('<i class="fa-solid fa-spinner fa-spin"></i> กำลังค้นหาโรงเรียน/สถานพยาบาลจริงรอบโรงงานทั้งหมด ...');
+        let places;
+        try {
+            places = await cachedFetch('all:' + list.map(f => f.lat + ',' + f.lon).join('|'), list);
+        } catch (e) {
+            if (token !== allToken) return;
+            console.error('Overpass error', e);
+            setRiskStatus('<span style="color:#d32f2f;"><i class="fa-solid fa-triangle-exclamation"></i> โหลดข้อมูลไม่สำเร็จ (ไม่แสดงข้อมูลสมมติ)</span>' + retryLink);
+            return;
+        }
+        if (token !== allToken) return;
+
+        let nSchool = 0, nHosp = 0;
+        places.forEach(p => {
+            // แสดงเฉพาะที่อยู่ในรัศมี 5 กม. ของโรงงานอย่างน้อย 1 แห่ง
+            let nearest = Infinity;
+            list.forEach(f => { nearest = Math.min(nearest, L.latLng(f.lat, f.lon).distanceTo([p.lat, p.lon])); });
+            if (nearest > RISK_RADIUS) return;
+            if (p.type === 'school') nSchool++; else nHosp++;
+            L.circleMarker([p.lat, p.lon], { radius: 5, color: 'white', weight: 1.5, fillColor: p.type === 'school' ? '#3f51b5' : '#00897b', fillOpacity: 0.85, pane: 'riskDotPane' })
+                .bindPopup(riskPopup(p, nearest)).addTo(riskLayerAll);
         });
+        setRiskStatus(`<b>รอบโรงงาน ${list.length} แห่ง (5 กม.):</b> โรงเรียน ${nSchool} · สถานพยาบาล ${nHosp} แห่ง`);
     }
+    window.toggleAllRiskPlaces = toggleAllRiskPlaces;
 
     window.zoomToFactory = function() {
         const idx = document.getElementById('factorySelector').value;
         if (idx !== "") {
             const f = factories[idx]; map.flyTo([f.lat, f.lon], 13, { duration: 1.5 });
-            drawContext(f.lat, f.lon); 
-            document.getElementById('chkRiskAll').checked = false; riskLayerAll.clearLayers();
+            document.getElementById('chkRiskAll').checked = false; allToken++; riskLayerAll.clearLayers();
+            drawContext(f);
             drawWindPlume(f.lat, f.lon); // เรียกใช้งานการวาดกระแสลม
         } else {
-            radiusLayer.clearLayers(); riskLayerContext.clearLayers(); windLayer.clearLayers();
+            ctxToken++; radiusLayer.clearLayers(); riskLayerContext.clearLayers(); windLayer.clearLayers(); setRiskStatus('');
             if(cachedBounds) map.fitBounds(cachedBounds, { padding: [20, 20] });
         }
     };
-    window.updateFilters = function() { renderFactories(); };
+    window.updateFilters = function() { renderFactories(); if (document.getElementById('chkRiskAll').checked) toggleAllRiskPlaces(true); };
 
     // --- 4. Load Data & Mask ---
     let cachedBounds = null;
@@ -447,7 +548,8 @@
             </div>
             <div style="margin-top:8px; border-top:1px solid #ddd; padding-top:5px;">
                 <div class="legend-item"><span class="risk-marker risk-school" style="width:14px; height:14px; font-size:8px;"><i class="fa-solid fa-school"></i></span> โรงเรียน</div>
-                <div class="legend-item"><span class="risk-marker risk-hospital" style="width:14px; height:14px; font-size:8px;"><i class="fa-solid fa-hospital"></i></span> โรงพยาบาล</div>
+                <div class="legend-item"><span class="risk-marker risk-hospital" style="width:14px; height:14px; font-size:8px;"><i class="fa-solid fa-hospital"></i></span> สถานพยาบาล (รพ./รพ.สต./คลินิก)</div>
+                <div style="font-size:9px; color:#888; margin-top:4px;">ข้อมูลสถานที่: © OpenStreetMap contributors</div>
             </div>`;
         return div;
     };
